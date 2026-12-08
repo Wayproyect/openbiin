@@ -23,3 +23,8 @@ This file contains rules and instructions for Antigravity and any other AI agent
 - **Always keep the CSV files numerically sorted by the `BIN6` column.**
 - Before adding a new BIN, check if the `BIN6` already exists. If it does, and you are adding a new sub-range, append the new range to the existing `Ranges` column using a pipe `|` instead of creating a duplicate row.
 - Never use commas inside any of the columns. If an `Issuer` name contains a comma, either remove it or encapsulate the entire string in quotes.
+
+## Anonymous Contributions Process
+- Users can submit new BINs or corrections anonymously via the web UI modal (`src/components/ContributeModal.jsx`), which writes to the `contributions` collection in Firestore with `status: 'pending'` (validated by `firestore.rules`).
+- On the first Tuesday of each month at `14:00 UTC` (one hour before the `15:00 UTC` deploy in `.github/workflows/deploy.yml`), `.github/workflows/sync-contributions.yml` runs `scripts/sync-contributions.js` using `FIREBASE_SERVICE_ACCOUNT`.
+- The sync script validates pending entries against the CSV column rules, merges or updates the corresponding `<prefix>.csv` file while keeping `BIN6` numerically sorted, commits any changes, and marks processed documents as `processed` (or `rejected` if invalid).

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Box, Typography, Collapse, IconButton, useTheme, useMediaQuery, Divider, Grid, Paper, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Box, Typography, Collapse, IconButton, useTheme, useMediaQuery, Paper, Table, TableBody, TableCell, TableHead, TableRow, Button } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import AddIcon from '@mui/icons-material/Add';
+import ContributeModal from './ContributeModal';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import SyncAltIcon from '@mui/icons-material/SyncAlt';
@@ -73,15 +76,42 @@ function SingleResultCard({ data, isMobile }) {
   );
 }
 
-export default function BINResult({ data, error }) {
+export default function BINResult({ data, error, searchedBin }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalAction, setModalAction] = useState('add');
+  const [modalData, setModalData] = useState(null);
+
+  const openModal = (action, initial = null) => {
+    setModalAction(action);
+    setModalData(initial);
+    setModalOpen(true);
+  };
 
   if (error) {
     return (
-      <Box className="result-card" sx={{ p: 3, mt: 4, textAlign: 'center', borderTop: '4px solid #f44336' }}>
-        <Typography variant="h6" color="error">{error}</Typography>
-      </Box>
+      <>
+        <Box className="result-card" sx={{ p: 3, mt: 4, textAlign: 'center', borderTop: '4px solid #f44336' }}>
+          <Typography variant="h6" color="error" sx={{ mb: 2 }}>{error}</Typography>
+          {searchedBin && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={() => openModal('add', { bin6: searchedBin })}
+            >
+              Add this BIN
+            </Button>
+          )}
+        </Box>
+        <ContributeModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          action={modalAction}
+          initialData={modalData}
+        />
+      </>
     );
   }
 
@@ -141,6 +171,24 @@ export default function BINResult({ data, error }) {
           </Table>
         </Paper>
       )}
+
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+        <Button
+          variant="text"
+          size="small"
+          startIcon={<EditIcon />}
+          onClick={() => openModal('correct', data.results[0])}
+        >
+          Correct info
+        </Button>
+      </Box>
+
+      <ContributeModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        action={modalAction}
+        initialData={modalData}
+      />
     </Box>
   );
 }

@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /contributions/{docId} {
+      allow create: if
+        request.resource.data.keys().hasAll(['action', 'bin6', 'ranges', 'issuer', 'country', 'brand', 'type', 'status', 'createdAt']) &&
+        request.resource.data.action in ['add', 'correct'] &&
+        request.resource.data.bin6 is string &&
+        request.resource.data.bin6.matches('^[0-9]{6}$') &&
+        request.resource.data.ranges is string &&
+        request.resource.data.ranges.size() > 0 &&
+        request.resource.data.issuer is string &&
+        request.resource.data.issuer.size() > 0 &&
+        request.resource.data.country is string &&
+        request.resource.data.country.matches('^[A-Z]{2}$') &&
+        request.resource.data.brand is string &&
+        request.resource.data.brand.size() > 0 &&
+        request.resource.data.type in ['credit', 'debit', 'prepaid'] &&
+        request.resource.data.status == 'pending';
+
+      allow read, update, delete: if false;
+    }
+  }
+}

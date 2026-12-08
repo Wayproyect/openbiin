@@ -1,0 +1,64 @@
+name: Sync Anonymous Contributions
+
+on:
+  schedule:
+    - cron: '0 14 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-date:
+    name: Check if First Tuesday
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.date.outputs.should_run }}
+    steps:
+      - id: date
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            day=$(date +%d)
+            if [ $day -le 7 ]; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  sync_contributions:
+    needs: check-date
+    if: needs.check-date.outputs.should_run == 'true'
+    name: Sync Firestore Contributions to CSV
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Sync Contributions from Firestore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/sync-contributions.js
+
+      - name: Commit and Push Updated CSVs
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "*.csv"
+            git commit -m "chore: sync anonymous BIN contributions"
+            git push
+          else
+            echo "No CSV changes to commit."
+          fi
