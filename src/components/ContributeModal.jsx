@@ -13,12 +13,36 @@ import {
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
+const BRAND_OPTIONS = [
+  'visa',
+  'mastercard',
+  'amex',
+  'discover',
+  'jcb',
+  'diners',
+  'unionpay',
+  'maestro',
+  'carnet',
+  'other',
+];
+
+const COUNTRY_CODES = [
+  'AR', 'AU', 'BR', 'CA', 'CL', 'CN', 'CO', 'DE', 'ES', 'FR',
+  'GB', 'IN', 'IT', 'JP', 'KR', 'MX', 'NL', 'PE', 'PT', 'US',
+];
+
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const COUNTRY_OPTIONS = COUNTRY_CODES.map((code) => ({
+  code,
+  label: `${code} - ${regionNames.of(code) || code}`,
+}));
+
 const INITIAL_FORM = {
   bin6: '',
   ranges: '00-99',
   issuer: '',
-  country: '',
-  brand: '',
+  country: 'US',
+  brand: 'visa',
   type: 'credit',
 };
 
@@ -36,15 +60,23 @@ export default function ContributeModal({ open, onClose, action = 'add', initial
         bin6: initialData?.bin || initialData?.bin6 || '',
         ranges: initialData?.ranges || '00-99',
         issuer: initialData?.issuer || '',
-        country: initialData?.country || '',
-        brand: initialData?.brand || '',
+        country: initialData?.country?.toUpperCase() || 'US',
+        brand: initialData?.brand?.toLowerCase() || 'visa',
         type: initialData?.type || 'credit',
       });
     }
   }, [open, initialData]);
 
+  const normalizeIssuer = (value) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 .-]/g, '');
+
   const handleChange = (field) => (e) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    const value = field === 'issuer' ? normalizeIssuer(e.target.value) : e.target.value;
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const validate = () => {
@@ -54,8 +86,8 @@ export default function ContributeModal({ open, onClose, action = 'add', initial
     if (!form.ranges.trim()) {
       return 'Ranges is required (e.g. 00-19|50-99).';
     }
-    if (!form.issuer.trim() || form.issuer.includes(',')) {
-      return 'Issuer is required and cannot contain commas.';
+    if (!form.issuer.trim() || !/^[A-Z0-9 .-]+$/.test(form.issuer.trim())) {
+      return 'Issuer is required and may only contain uppercase letters, numbers, spaces, hyphens (-), and dots (.).';
     }
     if (!/^[A-Za-z]{2}$/.test(form.country.trim())) {
       return 'Country must be a 2-letter ISO 3166-1 alpha-2 code (e.g. US, MX).';
@@ -141,20 +173,33 @@ export default function ContributeModal({ open, onClose, action = 'add', initial
               fullWidth
             />
             <TextField
-              label="Country (2-letter ISO code, e.g. US, MX)"
+              select
+              label="Country"
               value={form.country}
               onChange={handleChange('country')}
-              inputProps={{ maxLength: 2 }}
               required
               fullWidth
-            />
+            >
+              {COUNTRY_OPTIONS.map((c) => (
+                <MenuItem key={c.code} value={c.code}>
+                  {c.label}
+                </MenuItem>
+              ))}
+            </TextField>
             <TextField
-              label="Brand (e.g. visa, mastercard, amex)"
+              select
+              label="Brand"
               value={form.brand}
               onChange={handleChange('brand')}
               required
               fullWidth
-            />
+            >
+              {BRAND_OPTIONS.map((b) => (
+                <MenuItem key={b} value={b}>
+                  {b}
+                </MenuItem>
+              ))}
+            </TextField>
             <TextField
               select
               label="Type"
