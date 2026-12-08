@@ -831,7 +831,7 @@ BIN6,Ranges,Issuer,Country,Brand,Type
 231228,00-99,,,mastercard,debit
 231229,00-99,,,mastercard,debit
 231230,00-99,,,mastercard,debit
-231231,00-99,,,mastercard,debit
+231231,00-99,BANK,US,mastercard,debit
 231232,00-99,,,mastercard,debit
 231233,00-99,,,mastercard,debit
 231234,00-99,,,mastercard,debit

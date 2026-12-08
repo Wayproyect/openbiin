@@ -7,14 +7,14 @@ This file contains rules and instructions for Antigravity and any other AI agent
 - However, **all files, code, commits, and documentation within the repository MUST be written in English.**
 
 ## Data Formatting Guidelines
-- The database consists of CSV files named by the first two digits of the BIN (e.g., `21.csv`, `41.csv`, `59.csv`).
+- The database consists of CSV files located in `functions/data/` and named by the first two digits of the BIN (e.g., `functions/data/21.csv`, `functions/data/41.csv`, `functions/data/59.csv`).
 - **Do not create CSV files with other naming conventions.**
-- The CSV header and columns must strictly be: `BIN6, Ranges, Issuer, Country, Brand, Type`
+- The CSV header and columns must strictly be: `BIN6,Ranges,Issuer,Country,Brand,Type` (no spaces after commas in headers or rows).
 
 ### Column Rules
 1. **BIN6**: Must be exactly 6 digits.
 2. **Ranges**: Represents the rest of the PAN digits. Use the pipe character `|` to separate distinct contiguous blocks. Example: `00-19|50-99`.
-3. **Issuer**: The name of the bank or financial institution. Ensure title case.
+3. **Issuer**: The name of the bank or financial institution. Always use **UPPERCASE**, without accents/diacritics, allowing only `A-Z`, `0-9`, spaces, hyphens (`-`), and dots (`.`).
 4. **Country**: A 2-letter ISO 3166-1 alpha-2 code (e.g., `US`, `MX`, `ES`).
 5. **Brand**: Always use lowercase for brands (e.g., `visa`, `mastercard`, `amex`).
 6. **Type**: Always use lowercase. Must be exactly one of: `credit`, `debit`, `prepaid`.

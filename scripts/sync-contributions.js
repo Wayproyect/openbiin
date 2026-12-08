@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import admin from 'firebase-admin';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..');
-const CSV_HEADER = 'BIN6, Ranges, Issuer, Country, Brand, Type';
+const DATA_DIR = path.resolve(__dirname, '..', 'functions', 'data');
+const CSV_HEADER = 'BIN6,Ranges,Issuer,Country,Brand,Type';
 const VALID_TYPES = new Set(['credit', 'debit', 'prepaid']);
 
 function initFirebase() {
@@ -14,10 +15,10 @@ function initFirebase() {
     throw new Error('FIREBASE_SERVICE_ACCOUNT environment variable is required.');
   }
   const serviceAccount = JSON.parse(raw);
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+  initializeApp({
+    credential: cert(serviceAccount),
   });
-  return admin.firestore();
+  return getFirestore();
 }
 
 function normalizeIssuer(str) {
@@ -89,7 +90,7 @@ function parseCsvLine(line) {
 }
 
 function formatCsvRow(row) {
-  return `${row.bin6}, ${row.ranges}, ${row.issuer}, ${row.country}, ${row.brand}, ${row.type}`;
+  return `${row.bin6},${row.ranges},${row.issuer},${row.country},${row.brand},${row.type}`;
 }
 
 function mergeRanges(existingRanges, newRanges) {
@@ -153,14 +154,14 @@ async function main() {
       batch.update(doc.ref, {
         status: 'rejected',
         rejectedReason: result.reason,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
       continue;
     }
 
     const { action, bin6, ranges, issuer, country, brand, type } = result.record;
     const prefix = bin6.slice(0, 2);
-    const filePath = path.join(ROOT_DIR, `${prefix}.csv`);
+    const filePath = path.join(DATA_DIR, `${prefix}.csv`);
 
     if (!csvCache.has(filePath)) {
       csvCache.set(filePath, loadCsv(filePath));
@@ -184,7 +185,7 @@ async function main() {
     dirtyFiles.add(filePath);
     batch.update(doc.ref, {
       status: 'processed',
-      processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      processedAt: FieldValue.serverTimestamp(),
     });
   }
 
